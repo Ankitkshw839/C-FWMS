@@ -1,0 +1,276 @@
+// Prisma Schema for Canteen Food Waste Management System
+// Database: PostgreSQL
+// ORM: Prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// User Management - Handles authentication and authorization
+model User {
+  id              Int       @id @default(autoincrement())
+  name            String
+  email           String    @unique
+  passwordHash    String?   @map("password_hash") // Optional until email verified
+  role            Role      @default(STAFF)
+  isVerified      Boolean   @default(false) @map("is_verified") // Email verification status
+  verificationOTP String?   @map("verification_otp") // 6-digit OTP code
+  otpExpiresAt    DateTime? @map("otp_expires_at") // OTP expiration timestamp
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  @@map("users")
+}
+
+enum Role {
+  ADMIN
+  STAFF
+}
+
+// Meal Types - Breakfast, Lunch, Snacks, Dinner
+model Meal {
+  id            Int              @id @default(autoincrement())
+  mealType      String           @map("meal_type") // Breakfast, Lunch, Snacks, Dinner
+  timeSlot      String           @map("time_slot") // e.g., "07:00-09:00"
+  createdAt     DateTime         @default(now()) @map("created_at")
+  updatedAt     DateTime         @updatedAt @map("updated_at")
+  
+  // Relations
+  mealMenus     MealMenu[]
+  preparations  DailyPreparation[]
+
+  @@map("meals")
+}
+
+// Menu Items - Individual food items
+model MenuItem {
+  id        Int        @id @default(autoincrement())
+  itemName  String     @map("item_name")
+  category  String     // Main Course, Side Dish, Beverage, Dessert
+  calories  Int        @default(0) // Nutritional info
+  createdAt DateTime   @default(now()) @map("created_at")
+  updatedAt DateTime   @updatedAt @map("updated_at")
+  
+  // Relations
+  mealMenus MealMenu[]
+
+  @@map("menu_items")
+}
+
+// Junction table - Links meals with menu items
+model MealMenu {
+  id         Int      @id @default(autoincrement())
+  mealId     Int      @map("meal_id")
+  itemId     Int      @map("item_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+  
+  // Relations
+  meal       Meal     @relation(fields: [mealId], references: [id], onDelete: Cascade)
+  menuItem   MenuItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@unique([mealId, itemId])
+  @@map("meal_menu")
+}
+
+// Daily Preparation - Track how much food is prepared daily
+model DailyPreparation {
+  id                Int      @id @default(autoincrement())
+  mealId            Int      @map("meal_id")
+  itemName          String   @map("item_name") // Denormalized for easier querying
+  date              DateTime @db.Date
+  quantityPrepared  Float    @map("quantity_prepared") // in kg or liters
+  unit              String   @default("kg") // kg, liters, pieces
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+  
+  // Relations
+  meal              Meal              @relation(fields: [mealId], references: [id], onDelete: Cascade)
+  consumptions      DailyConsumption[]
+  wastes            WasteLog[]
+  inventoryUsages   InventoryUsage[]
+
+  @@map("daily_preparation")
+}
+
+// Daily Consumption - Track actual consumption
+model DailyConsumption {
+  id                 Int              @id @default(autoincrement())
+  prepId             Int              @map("prep_id")
+  studentsServed     Int              @map("students_served")
+  quantityConsumed   Float            @map("quantity_consumed") // in kg or liters
+  date               DateTime         @db.Date
+  createdAt          DateTime         @default(now()) @map("created_at")
+  updatedAt          DateTime         @updatedAt @map("updated_at")
+  
+  // Relations
+  preparation        DailyPreparation @relation(fields: [prepId], references: [id], onDelete: Cascade)
+
+  @@unique([prepId])
+  @@map("daily_consumption")
+}
+
+// Waste Log - Track leftover/wasted food
+model WasteLog {
+  id               Int              @id @default(autoincrement())
+  prepId           Int              @map("prep_id")
+  leftoverQuantity Float            @map("leftover_quantity") // in kg or liters
+  wastePercent     Float            @map("waste_percent") // Auto-calculated
+  date             DateTime         @db.Date
+  notes            String?          // Optional notes about why food was wasted
+  createdAt        DateTime         @default(now()) @map("created_at")
+  updatedAt        DateTime         @updatedAt @map("updated_at")
+  
+  // Relations
+  preparation      DailyPreparation @relation(fields: [prepId], references: [id], onDelete: Cascade)
+
+  @@unique([prepId])
+  @@map("waste_log")
+}
+
+// Inventory - Track raw materials and ingredients
+model Inventory {
+  id              Int              @id @default(autoincrement())
+  name            String           @unique
+  stockQuantity   Float            @map("stock_quantity")
+  unit            String           // kg, liters, pieces
+  minThreshold    Float            @default(10) @map("min_threshold") // Low stock alert threshold
+  lastUpdated     DateTime         @default(now()) @map("last_updated")
+  createdAt       DateTime         @default(now()) @map("created_at")
+  updatedAt       DateTime         @updatedAt @map("updated_at")
+  
+  // Relations
+  usages          InventoryUsage[]
+
+  @@map("inventory")
+}
+
+// Inventory Usage - Track inventory consumption during meal preparation
+model InventoryUsage {
+  id           Int              @id @default(autoincrement())
+  invId        Int              @map("inv_id")
+  prepId       Int              @map("prep_id")
+  usedQuantity Float            @map("used_quantity")
+  date         DateTime         @default(now()) @db.Date
+  createdAt    DateTime         @default(now()) @map("created_at")
+  
+  // Relations
+  inventory    Inventory        @relation(fields: [invId], references: [id], onDelete: Cascade)
+  preparation  DailyPreparation @relation(fields: [prepId], references: [id], onDelete: Cascade)
+
+  @@map("inventory_usage")
+}
+
+// Student Management - Students can rate and complain
+model Student {
+  id          Int             @id @default(autoincrement())
+  name        String
+  studentId   String          @unique @map("student_id") // Student roll number/ID
+  email       String?         // Optional email
+  phone       String?         // Optional phone
+  createdAt   DateTime        @default(now()) @map("created_at")
+  updatedAt   DateTime        @updatedAt @map("updated_at")
+  
+  // Relations
+  ratings     FoodRating[]
+  complaints  Complaint[]
+  votes       RatingVote[]
+  comments    RatingComment[]
+
+  @@map("students")
+}
+
+// Food Ratings - Students rate dishes with photos (Social Media Style)
+model FoodRating {
+  id          Int             @id @default(autoincrement())
+  studentId   Int             @map("student_id")
+  dishName    String          @map("dish_name")
+  rating      Int             // 1-5 stars
+  review      String?         // Optional review text
+  photoUrl    String?         @map("photo_url") // Photo of the dish
+  upvotes     Int             @default(0)
+  downvotes   Int             @default(0)
+  date        DateTime        @default(now()) @db.Date
+  createdAt   DateTime        @default(now()) @map("created_at")
+  updatedAt   DateTime        @updatedAt @map("updated_at")
+  
+  // Relations
+  student     Student         @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  votes       RatingVote[]
+  comments    RatingComment[]
+
+  @@index([rating, date])
+  @@index([upvotes, downvotes])
+  @@map("food_ratings")
+}
+
+// Rating Votes - Track upvotes/downvotes
+model RatingVote {
+  id          Int        @id @default(autoincrement())
+  ratingId    Int        @map("rating_id")
+  studentId   Int        @map("student_id")
+  voteType    VoteType   @map("vote_type") // UPVOTE or DOWNVOTE
+  createdAt   DateTime   @default(now()) @map("created_at")
+  
+  // Relations
+  rating      FoodRating @relation(fields: [ratingId], references: [id], onDelete: Cascade)
+  student     Student    @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([ratingId, studentId])
+  @@index([ratingId])
+  @@map("rating_votes")
+}
+
+// Rating Comments - Students can comment on ratings
+model RatingComment {
+  id          Int        @id @default(autoincrement())
+  ratingId    Int        @map("rating_id")
+  studentId   Int        @map("student_id")
+  comment     String
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @updatedAt @map("updated_at")
+  
+  // Relations
+  rating      FoodRating @relation(fields: [ratingId], references: [id], onDelete: Cascade)
+  student     Student    @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([ratingId])
+  @@map("rating_comments")
+}
+
+enum VoteType {
+  UPVOTE
+  DOWNVOTE
+}
+
+// Complaints - Students can complain about food quality/issues
+model Complaint {
+  id          Int              @id @default(autoincrement())
+  studentId   Int              @map("student_id")
+  subject     String
+  description String
+  photoUrl    String?          @map("photo_url") // Photo evidence
+  status      ComplaintStatus  @default(PENDING)
+  response    String?          // Admin/Staff response
+  respondedBy Int?             @map("responded_by") // User ID who responded
+  respondedAt DateTime?        @map("responded_at")
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+  
+  // Relations
+  student     Student          @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@map("complaints")
+}
+
+enum ComplaintStatus {
+  PENDING
+  IN_PROGRESS
+  RESOLVED
+  REJECTED
+}

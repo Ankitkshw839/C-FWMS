@@ -1,0 +1,482 @@
+{
+  "info": {
+    "name": "C-FWMS API Collection",
+    "description": "Complete API collection for Canteen Food Waste Management System",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{jwt_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:5000/api",
+      "type": "string"
+    },
+    {
+      "key": "jwt_token",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.collectionVariables.set('jwt_token', jsonData.data.token);",
+                  "    console.log('Token saved:', jsonData.data.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@canteen.com\",\n  \"password\": \"admin123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Register User (Admin Only)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"New Staff\",\n  \"email\": \"newstaff@canteen.com\",\n  \"password\": \"staff123\",\n  \"role\": \"STAFF\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/register",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "register"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Menu",
+      "item": [
+        {
+          "name": "Get All Menu Items",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/menu/all",
+              "host": ["{{base_url}}"],
+              "path": ["menu", "all"]
+            }
+          }
+        },
+        {
+          "name": "Create Menu Item",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itemName\": \"Masala Dosa\",\n  \"category\": \"Main Course\",\n  \"calories\": 250\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/menu/create",
+              "host": ["{{base_url}}"],
+              "path": ["menu", "create"]
+            }
+          }
+        },
+        {
+          "name": "Update Menu Item",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itemName\": \"Special Dosa\",\n  \"calories\": 280\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/menu/update/1",
+              "host": ["{{base_url}}"],
+              "path": ["menu", "update", "1"]
+            }
+          }
+        },
+        {
+          "name": "Delete Menu Item",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{base_url}}/menu/delete/1",
+              "host": ["{{base_url}}"],
+              "path": ["menu", "delete", "1"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Meals",
+      "item": [
+        {
+          "name": "Get Meal Types",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/meals/types",
+              "host": ["{{base_url}}"],
+              "path": ["meals", "types"]
+            }
+          }
+        },
+        {
+          "name": "Get Meal Menu",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/meals/menu/1",
+              "host": ["{{base_url}}"],
+              "path": ["meals", "menu", "1"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Preparation",
+      "item": [
+        {
+          "name": "Add Preparation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mealId\": 1,\n  \"itemName\": \"Idli\",\n  \"date\": \"2024-01-15\",\n  \"quantityPrepared\": 50,\n  \"unit\": \"kg\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/preparation/add",
+              "host": ["{{base_url}}"],
+              "path": ["preparation", "add"]
+            }
+          }
+        },
+        {
+          "name": "Get Preparation by Date",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/preparation/by-date?date=2024-01-15",
+              "host": ["{{base_url}}"],
+              "path": ["preparation", "by-date"],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "2024-01-15"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Preparation by ID",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/preparation/1",
+              "host": ["{{base_url}}"],
+              "path": ["preparation", "1"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Consumption",
+      "item": [
+        {
+          "name": "Add Consumption",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prepId\": 1,\n  \"studentsServed\": 200,\n  \"quantityConsumed\": 45,\n  \"date\": \"2024-01-15\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/consumption/add",
+              "host": ["{{base_url}}"],
+              "path": ["consumption", "add"]
+            }
+          }
+        },
+        {
+          "name": "Get Consumption by Date",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/consumption/by-date?date=2024-01-15",
+              "host": ["{{base_url}}"],
+              "path": ["consumption", "by-date"],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "2024-01-15"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Waste",
+      "item": [
+        {
+          "name": "Add Waste Log",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prepId\": 1,\n  \"leftoverQuantity\": 5,\n  \"date\": \"2024-01-15\",\n  \"notes\": \"Over-prepared due to expected crowd\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/waste/add",
+              "host": ["{{base_url}}"],
+              "path": ["waste", "add"]
+            }
+          }
+        },
+        {
+          "name": "Get Waste by Date",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/waste/by-date?date=2024-01-15",
+              "host": ["{{base_url}}"],
+              "path": ["waste", "by-date"],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "2024-01-15"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Waste Summary",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/waste/summary?startDate=2024-01-01&endDate=2024-01-15",
+              "host": ["{{base_url}}"],
+              "path": ["waste", "summary"],
+              "query": [
+                {
+                  "key": "startDate",
+                  "value": "2024-01-01"
+                },
+                {
+                  "key": "endDate",
+                  "value": "2024-01-15"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Inventory",
+      "item": [
+        {
+          "name": "Get All Inventory",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/inventory/all",
+              "host": ["{{base_url}}"],
+              "path": ["inventory", "all"]
+            }
+          }
+        },
+        {
+          "name": "Add Inventory Item",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Basmati Rice\",\n  \"stockQuantity\": 200,\n  \"unit\": \"kg\",\n  \"minThreshold\": 30\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/inventory/add",
+              "host": ["{{base_url}}"],
+              "path": ["inventory", "add"]
+            }
+          }
+        },
+        {
+          "name": "Update Inventory",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stockQuantity\": 180,\n  \"minThreshold\": 35\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/inventory/update/1",
+              "host": ["{{base_url}}"],
+              "path": ["inventory", "update", "1"]
+            }
+          }
+        },
+        {
+          "name": "Get Low Stock Items",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/inventory/low-stock",
+              "host": ["{{base_url}}"],
+              "path": ["inventory", "low-stock"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reports",
+      "item": [
+        {
+          "name": "Daily Dashboard",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/reports/daily-dashboard",
+              "host": ["{{base_url}}"],
+              "path": ["reports", "daily-dashboard"]
+            }
+          }
+        },
+        {
+          "name": "Top Wasted Items",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/reports/top-wasted-items?limit=5",
+              "host": ["{{base_url}}"],
+              "path": ["reports", "top-wasted-items"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Monthly Waste Report",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/reports/monthly-waste?month=2024-01",
+              "host": ["{{base_url}}"],
+              "path": ["reports", "monthly-waste"],
+              "query": [
+                {
+                  "key": "month",
+                  "value": "2024-01"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Predict Demand",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/reports/predict-demand",
+              "host": ["{{base_url}}"],
+              "path": ["reports", "predict-demand"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
